@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subagents for Robot Agents</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (about 66 characters), figures break out slightly wider. */
+:root {
+  --bg: #f7f8fa;
+  --surface: #fcfcfb;
+  --fg: #14171c;
+  --fg-2: #4a515c;
+  --fg-3: #717987;
+  --rule: #dde1e7;
+  --track: #e6e9ee;
+  --accent: #1c5cab;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --ink-bar: #3b4350;
+  --fig-paper: #ffffff;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131518; --surface: #1a1a19; --fg: #eef0f3; --fg-2: #bcc2cc; --fg-3: #8e96a3;
+    --rule: #2c3036; --track: #2a2e34; --accent: #86b6ef;
+    --series-1: #3987e5; --series-2: #d95926; --ink-bar: #aab2bf; --fig-paper: #ffffff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131518; --surface: #1a1a19; --fg: #eef0f3; --fg-2: #bcc2cc; --fg-3: #8e96a3;
+  --rule: #2c3036; --track: #2a2e34; --accent: #86b6ef;
+  --series-1: #3987e5; --series-2: #d95926; --ink-bar: #aab2bf; --fig-paper: #ffffff;
+  color-scheme: dark;
+}
+html { color-scheme: light dark; }
+body {
+  margin: 0;
+  background: var(--bg); color: var(--fg);
+  font-family: var(--body); font-size: 17px; line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 56px 80px;
+}
+article { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+article > * { margin: 0; min-width: 0; }
+.kicker { font-family: var(--mono); font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(30px, 6vw, 44px); line-height: 1.12; letter-spacing: -.015em; text-wrap: balance; }
+.dek { font-size: 20px; line-height: 1.5; color: var(--fg-2); }
+.byline { font-size: 14.5px; color: var(--fg-3); padding-bottom: 22px; border-bottom: 1px solid var(--rule); }
+h2 { font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.25; letter-spacing: -.01em; text-wrap: balance; padding-top: 22px; }
+p a, footer a { color: var(--accent); }
+code, .task { font-family: var(--mono); font-size: .88em; }
+ol, ul { padding-left: 1.3em; display: flex; flex-direction: column; gap: 10px; }
+strong { font-weight: 600; }
+
+figure { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 22px 22px 18px; display: flex; flex-direction: column; gap: 16px; }
+.fig-title { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1.3; }
+.fig-sub { font-size: 13.5px; color: var(--fg-3); line-height: 1.45; margin-top: 3px; }
+figcaption { font-size: 13.5px; line-height: 1.5; color: var(--fg-3); }
+
+/* Bars */
+.rows { display: flex; flex-direction: column; gap: 14px; }
+.row { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; }
+.row-label { font-family: var(--mono); font-size: 12.5px; color: var(--fg-2); overflow-wrap: anywhere; line-height: 1.3; }
+.row-label small { display: block; color: var(--fg-3); font-size: 11.5px; }
+.track { background: var(--track); border-radius: 4px; height: 18px; position: relative; }
+.fill { background: var(--ink-bar); height: 100%; border-radius: 4px 0 0 4px; border-right: 2px solid var(--surface); }
+.share { display: flex; align-items: center; gap: 10px; }
+.share .track { flex: 1; min-width: 0; }
+.val { font-size: 13px; color: var(--fg-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pair { display: flex; flex-direction: column; gap: 2px; }
+.bar-line { display: flex; align-items: center; gap: 8px; }
+.bar { height: 14px; border-radius: 0 4px 4px 0; min-width: 2px; }
+.bar.s1 { background: var(--series-1); }
+.bar.s2 { background: var(--series-2); }
+.bar:focus-visible, .track:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gain { font-weight: 600; color: var(--fg); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--fg-2); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.axis { display: grid; grid-template-columns: 150px 1fr; gap: 12px; font-size: 11.5px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+.axis div:last-child { display: flex; justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 4px; }
+@media (max-width: 520px) {
+  .row, .axis { grid-template-columns: 1fr; gap: 5px; }
+  .axis div:first-child { display: none; }
+  figure { padding: 16px 14px 14px; }
+}
+
+/* Schematic */
+.lanes { display: flex; flex-direction: column; gap: 18px; }
+.lane-title { font-size: 13px; color: var(--fg-2); margin-bottom: 6px; }
+.seq { display: flex; gap: 2px; }
+.blk { height: 26px; border-radius: 4px; font-family: var(--mono); font-size: 11px; display: flex; align-items: center; justify-content: center; color: var(--fg); background: var(--track); white-space: nowrap; overflow: hidden; }
+.blk.q { background: color-mix(in srgb, var(--series-1) 30%, var(--surface)); }
+.blk.p { background: color-mix(in srgb, var(--series-2) 30%, var(--surface)); }
+.par { display: grid; grid-template-columns: 12% 26% 14% 1fr; gap: 2px; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 2px; }
+
+/* Table */
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+th { font-weight: 500; color: var(--fg-3); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+td.task { color: var(--fg-2); vertical-align: top; }
+tr.sub td { font-weight: 600; }
+tr.sep td { border-bottom-color: var(--fg-3); }
+
+.paper { background: var(--fig-paper); border-radius: 4px; padding: 8px; }
+.paper img { display: block; width: 100%; height: auto; }
+.note { border-left: 3px solid var(--rule); padding-left: 16px; color: var(--fg-2); font-size: 15.5px; }
+footer { font-size: 14px; color: var(--fg-3); border-top: 1px solid var(--rule); padding-top: 20px; }
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--fg); color: var(--bg); font-size: 12.5px; line-height: 1.4; padding: 6px 9px; border-radius: 4px; max-width: 240px; }
+</style>
+
+</head>
+<body>
+<article>
+  <div class="kicker">Project write-up · Agentic robotics</div>
+  <h1>Our robot agent spent most of its time thinking. Subagents let it think in parallel.</h1>
+  <p class="dek">A language-model agent can control a robot arm with no robot-specific training, but it is slow. We measured where the time goes, then split the slowest reasoning across parallel subagents. Model time per second of robot motion fell by up to 45%, with the same success rate.</p>
+  <p class="byline">Kwanyoung Park, Jacob Berg, Srinath Mahankali, Naisha Agarwal · UC Berkeley, EE290-194 project · <a href="report.pdf">Read the full report (PDF)</a></p>
+
+  <p>Agentic robotics treats robot control as a problem for a general reasoning model. The model looks at camera images, reasons about what to do, and moves the robot by calling tools such as "move the left gripper to this pose". Nothing is fine-tuned on robot data. Recent systems built this way do well on manipulation benchmarks, including systems built on open-weight models.</p>
+  <p>The catch is speed. A typical vision-language-action policy picks an action in 50 to 200 milliseconds. An agent has to read a growing context of images and text, write a long reasoning trace, and make several tool calls before the robot moves at all. One recent system reports about 20 seconds per inference call.</p>
+  <p>We wanted to know what exactly is slow, and whether the fix could be something other than "think less".</p>
+
+  <h2>Where the time goes</h2>
+  <p>We ran the open <code>uni-robot-agent</code> harness with Qwen3.8-Flash-Next as the planner, at its highest reasoning effort, served locally by vLLM. The robot was a simulated ARX X5 dual-arm setup on three RoboDojo tasks: <span class="task">stack_blocks</span>, <span class="task">put_bottles_into_dustbin</span> and <span class="task">insert_tubes</span>. Each task ran on twelve layouts, 36 episodes in all.</p>
+
+  <figure>
+    <div>
+      <div class="fig-title">The model accounts for 77% to 89% of episode time</div>
+      <div class="fig-sub">Share of wall-clock time spent on model reasoning and prompt processing. The rest is tool execution. Single-agent setup, 12 episodes per task.</div>
+    </div>
+    <div class="rows">
+      <div class="row">
+        <div class="row-label">stack_blocks<small>29 min per episode</small></div>
+        <div class="share"><div class="track" tabindex="0" data-tip="stack_blocks: 84% model, 16% tools. Wall time is 118 times the simulated time."><div class="fill" style="width:84%"></div></div><span class="val">84%</span></div>
+      </div>
+      <div class="row">
+        <div class="row-label">put_bottles_into_dustbin<small>91 min per episode</small></div>
+        <div class="share"><div class="track" tabindex="0" data-tip="put_bottles_into_dustbin: 77% model, 23% tools. Wall time is 208 times the simulated time."><div class="fill" style="width:77%"></div></div><span class="val">77%</span></div>
+      </div>
+      <div class="row">
+        <div class="row-label">insert_tubes<small>103 min per episode</small></div>
+        <div class="share"><div class="track" tabindex="0" data-tip="insert_tubes: 89% model, 11% tools. Wall time is 398 times the simulated time."><div class="fill" style="width:89%"></div></div><span class="val">89%</span></div>
+      </div>
+    </div>
+    <figcaption>An episode takes 118 to 398 times longer than the robot motion it produces.</figcaption>
+  </figure>
+
+  <p>The simulator and the perception stack are not the bottleneck. The model is. For every simulated second of robot motion, the planner wrote about 25,000 reasoning tokens and took about 200 seconds of wall-clock time.</p>
+
+  <h2>A few very long thoughts decide the latency</h2>
+  <p>That reasoning is not spread evenly. Across 1,788 physical actions, the median action came after 1,400 reasoning tokens. The mean was 8,600 and the 99th percentile was 125,000.</p>
+  <ul>
+    <li>The 8.8% of actions that came after at least 20,000 tokens account for <strong>68% of all reasoning</strong>.</li>
+    <li>The 1.1% that came after at least 100,000 tokens account for <strong>33%</strong>.</li>
+  </ul>
+  <p>So making the typical decision faster would change little. The time is lost in a small number of very long traces.</p>
+  <p>We read through the full reasoning and tool records of 22 episodes to see what those long traces contain. Two patterns came up again and again.</p>
+  <p><strong>Geometry worked out by hand.</strong> The planner did explicit arithmetic for things the environment can compute exactly: whether a pose is reachable, which way the fingers close for a given quaternion, whether a finger clears a nearby object. On <span class="task">insert_tubes</span> it spent 21 to 47 minutes per episode, and 190,000 to 475,000 reasoning tokens, writing between five and twenty one-off measurement scripts.</p>
+  <p><strong>Scenes analysed one object at a time.</strong> Before its first motion, the planner located each object and worked out where to grasp it, triangulating 3D positions one object after another. This often took up to 100,000 reasoning tokens, about six minutes of thinking on H100 GPUs.</p>
+  <p>Both patterns have the same shape. They are lists of independent questions, answered in sequence. Locating the red block does not depend on locating the blue one.</p>
+
+  <h2>Hand the independent questions to subagents</h2>
+  <p>Our setting is one robot doing one task on dedicated GPUs. The model server is running a batch of one, and autoregressive generation is sequential, so a 100,000-token thought cannot be sped up from the inside. But the server has spare capacity for more requests alongside it. Three questions answered by three threads take about as long as the slowest one, not the sum.</p>
+
+  <figure>
+    <div>
+      <div class="fig-title">The same three questions, in sequence and in parallel</div>
+      <div class="fig-sub">Schematic, not measured data. Block widths are illustrative.</div>
+    </div>
+    <div class="lanes">
+      <div>
+        <div class="lane-title">Single agent</div>
+        <div class="seq">
+          <div class="blk" style="width:10%">look</div>
+          <div class="blk q" style="width:22%">Q1</div>
+          <div class="blk q" style="width:26%">Q2</div>
+          <div class="blk q" style="width:20%">Q3</div>
+          <div class="blk p" style="width:12%">plan</div>
+          <div class="blk" style="width:10%">move</div>
+        </div>
+      </div>
+      <div>
+        <div class="lane-title">Main agent with three subagents</div>
+        <div class="par">
+          <div class="blk">look</div>
+          <div class="stack"><div class="blk q" style="width:85%">Q1</div><div class="blk q">Q2</div><div class="blk q" style="width:77%">Q3</div></div>
+          <div class="blk p">plan</div>
+          <div class="blk" style="width:42%">move</div>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <p>The planner runs inside the Codex agent runtime, which already has tools to spawn, wait for and close subagents. A spawned subagent is a separate conversation that starts from a copy of the main agent's context, including the current camera observations. It uses the same model and the same robot tool server.</p>
+  <p>When to delegate is described in a skill document pinned into the main agent's context. It needs no training and contains nothing task-specific. It tells the main agent to:</p>
+  <ol>
+    <li><strong>Delegate only independent questions.</strong> Split when the next motion depends on two or more questions that each need a measurement or calculation. A single quick check, or a question that depends on another pending answer, stays with the main agent.</li>
+    <li><strong>Take the snapshot first.</strong> Every subagent works from the same fixed observation and robot state.</li>
+    <li><strong>Spawn one subagent per question, all at once</strong>, with at most three running together. Each gets one self-contained question, the required output with units and frame, and a small budget of tool calls.</li>
+    <li><strong>Treat answers as measurements, not decisions.</strong> The main agent checks that each report still refers to a current snapshot, re-measures anything a later motion has invalidated, and issues every motion itself.</li>
+  </ol>
+  <p>Subagents answer exactly the question they were given. They do not plan motions or continue the task. If the observations cannot answer the question within the budget, a subagent says which observation is missing instead of guessing.</p>
+  <p>Two pieces of plumbing make this work. Physical robot operations share one exclusive queue and run in submission order, while read-only queries run concurrently with each other and with a motion in progress. And every model request goes through our gateway, which tags it with its thread and parent thread. That tag is how we separate main-agent time from subagent time in the measurements below.</p>
+
+  <h2>Results</h2>
+  <p>We compared the single-agent baseline with the subagent setup. The two use the same model, decoding settings, prompt, robot tools, episode budgets and model server. The subagent setup adds only the delegation skill, the subagent tool policy and access to the multi-agent tools.</p>
+
+  <figure>
+    <div>
+      <div class="fig-title">Less model time for the same robot motion</div>
+      <div class="fig-sub">Seconds of model wall-clock time per simulated second of robot motion. Lower is better. Four episodes per configuration.</div>
+    </div>
+    <div class="legend"><span><i class="sw" style="background:var(--series-1)"></i>Single agent</span><span><i class="sw" style="background:var(--series-2)"></i>With subagents</span></div>
+    <div class="rows">
+      <div class="row">
+        <div class="row-label">stack_blocks<small>4/4 solved in both</small></div>
+        <div class="pair">
+          <div class="bar-line"><div class="bar s1" tabindex="0" style="width:24.5%" data-tip="stack_blocks, single agent: 24.0 min of model time for 14.7 s of motion (98 s per simulated second). 4/4 solved."></div><span class="val">98 s</span></div>
+          <div class="bar-line"><div class="bar s2" tabindex="0" style="width:15.6%" data-tip="stack_blocks, with subagents: 13.7 min of model time for 13.2 s of motion (62 s per simulated second). 4/4 solved."></div><span class="val">62 s · <span class="gain">1.57× better</span></span></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-label">put_bottles_into_dustbin<small>2/4 solved in both</small></div>
+        <div class="pair">
+          <div class="bar-line"><div class="bar s1" tabindex="0" style="width:40.1%" data-tip="put_bottles_into_dustbin, single agent: 70.0 min of model time for 26.2 s of motion (160 s per simulated second). 2/4 solved."></div><span class="val">160 s</span></div>
+          <div class="bar-line"><div class="bar s2" tabindex="0" style="width:35.8%" data-tip="put_bottles_into_dustbin, with subagents: 61.3 min of model time for 25.7 s of motion (143 s per simulated second). 2/4 solved."></div><span class="val">143 s · <span class="gain">1.12× better</span></span></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-label">insert_tubes<small>1/4 solved in both</small></div>
+        <div class="pair">
+          <div class="bar-line"><div class="bar s1" tabindex="0" style="width:89.1%" data-tip="insert_tubes, single agent: 92.1 min of model time for 15.5 s of motion (357 s per simulated second). 1/4 solved."></div><span class="val">357 s</span></div>
+          <div class="bar-line"><div class="bar s2" tabindex="0" style="width:48.8%" data-tip="insert_tubes, with subagents: 52.0 min of model time for 16.0 s of motion (195 s per simulated second). 1/4 solved."></div><span class="val">195 s · <span class="gain">1.83× better</span></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="axis"><div></div><div><span>0</span><span>100</span><span>200</span><span>300</span><span>400 s</span></div></div>
+    <figcaption>Model time counts everything except harness tool execution, including time the main agent spends waiting for subagents.</figcaption>
+  </figure>
+
+  <p>The robot moved for about as long in both setups: 14.7 against 13.2 simulated seconds, 26.2 against 25.7, and 15.5 against 16.0. The saving comes entirely from model time, which fell by 37% on <span class="task">stack_blocks</span>, 11% on <span class="task">put_bottles_into_dustbin</span> and 45% on <span class="task">insert_tubes</span>. Success rates were the same in every task.</p>
+  <p>The biggest gain is on <span class="task">insert_tubes</span>, the most perception-heavy task. That fits the mechanism: the single agent measures geometry from raw images and depth inside its own reasoning, while the subagent setup moves that work into parallel threads and leaves the main agent to plan motions.</p>
+  <p><span class="task">put_bottles_into_dustbin</span> gains least. Its episodes are dominated by repeated grasp attempts on light bottles that get pushed around. That adds motion and re-planning, but few independent measurement questions to hand out.</p>
+
+  <figure>
+    <div>
+      <div class="fig-title">The main agent's long thoughts get shorter</div>
+      <div class="fig-sub">Reasoning tokens per main-agent call, log scale. Mean reasoning length drops by 36%, 17% and 33%. Subagent calls are excluded.</div>
+    </div>
+    <div class="paper"><img src="reasoning-tokens.png" alt="Three histograms of reasoning tokens per main-agent call, one per task, comparing the single agent with the subagent setup. With subagents the distribution shifts left: mean falls from 4,043 to 2,571 on insert_tubes, from 2,376 to 1,981 on put_bottles_into_dustbin, and from 1,348 to 908 on stack_blocks."></div>
+    <figcaption>Calls pooled over 8 episodes per configuration for insert_tubes and 6 for each of the other tasks.</figcaption>
+  </figure>
+
+  <h2>Why not just make the model think less?</h2>
+  <p>We tried the two obvious shortcuts: running the planner at low reasoning effort, and capping each reasoning trace at 16,000 tokens.</p>
+
+  <figure>
+    <div>
+      <div class="fig-title">Thinking less costs success, and sometimes time too</div>
+      <div class="fig-sub">Improvement is the baseline's model time per simulated second divided by the configuration's. Above 1 means faster.</div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Task</th><th>Configuration</th><th>Solved</th><th>Model time</th><th>Simulated</th><th>Improvement</th></tr></thead>
+        <tbody>
+          <tr><td class="task" rowspan="4">stack_blocks</td><td>Single agent</td><td>4/4</td><td>24.0 min</td><td>14.7 s</td><td>baseline</td></tr>
+          <tr><td>Low effort</td><td>3/4</td><td>35.2 min</td><td>18.6 s</td><td>0.86×</td></tr>
+          <tr><td>16k cap</td><td>0/4</td><td>60.0 min</td><td>34.3 s</td><td>0.93×</td></tr>
+          <tr class="sub sep"><td>Subagents</td><td>4/4</td><td>13.7 min</td><td>13.2 s</td><td>1.57×</td></tr>
+          <tr><td class="task" rowspan="4">put_bottles_into_dustbin</td><td>Single agent</td><td>2/4</td><td>70.0 min</td><td>26.2 s</td><td>baseline</td></tr>
+          <tr><td>Low effort</td><td>2/4</td><td>71.1 min</td><td>28.5 s</td><td>1.07×</td></tr>
+          <tr><td>16k cap</td><td>0/4</td><td>90.0 min</td><td>45.7 s</td><td>1.36×</td></tr>
+          <tr class="sub sep"><td>Subagents</td><td>2/4</td><td>61.3 min</td><td>25.7 s</td><td>1.12×</td></tr>
+          <tr><td class="task" rowspan="4">insert_tubes</td><td>Single agent</td><td>1/4</td><td>92.1 min</td><td>15.5 s</td><td>baseline</td></tr>
+          <tr><td>Low effort</td><td>0/4</td><td>120.0 min</td><td>20.7 s</td><td>1.02×</td></tr>
+          <tr><td>16k cap</td><td>0/4</td><td>120.0 min</td><td>25.8 s</td><td>1.28×</td></tr>
+          <tr class="sub"><td>Subagents</td><td>1/4</td><td>52.0 min</td><td>16.0 s</td><td>1.83×</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figcaption>Episodes are capped at 60, 90 and 120 minutes of wall-clock time for the three tasks, so several low-effort and capped runs hit the limit.</figcaption>
+  </figure>
+
+  <p>The reasoning cap solved nothing: 0 of 12 episodes. Low effort lost episodes on two tasks and was slower than the baseline on <span class="task">stack_blocks</span>. Our reading is that careless reasoning produces more mistakes, and diagnosing and correcting those mistakes takes more reasoning than was saved. Subagents were the only variant that got faster without losing success.</p>
+
+  <h2>What this does and doesn't show</h2>
+  <p class="note">These are four episodes per configuration on three tasks, with one model, in simulation. The success counts are small numbers, and two of the three tasks are far from solved in any setup. The timing differences are large on two tasks and modest on the third. We see this as good evidence for the mechanism, and a starting point for a larger study.</p>
+  <p>The broader point is about where to look for speed. With a single robot on dedicated GPUs, the model bounds the speed of the whole system, and a handful of very long reasoning traces bound the model. Those traces turn out to be full of independent questions. Asking them in parallel made the agent 1.1 to 1.8 times faster per second of robot motion, with the delegation rule written as a plain document and no change to the model.</p>
+
+  <footer>Based on the project report <a href="report.pdf">"Accelerating Agentic Robotics with Subagents"</a> (EE290-194, UC Berkeley). Experiments used the uni-robot-agent harness, Qwen3.8-Flash-Next served by vLLM, and the RoboDojo benchmark.</footer>
+</article>
+<div id="tip" hidden></div>
+<script>
+(function () {
+  var tip = document.getElementById('tip');
+  function show(el, x, y) {
+    tip.textContent = el.getAttribute('data-tip');
+    tip.hidden = false;
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    var left = Math.min(Math.max(8, x + 12), window.innerWidth - w - 8);
+    var top = y - h - 12; if (top < 8) top = y + 16;
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+  document.querySelectorAll('[data-tip]').forEach(function (el) {
+    el.addEventListener('mousemove', function (e) { show(el, e.clientX, e.clientY); });
+    el.addEventListener('mouseleave', function () { tip.hidden = true; });
+    el.addEventListener('focus', function () { var r = el.getBoundingClientRect(); show(el, r.left, r.top); });
+    el.addEventListener('blur', function () { tip.hidden = true; });
+  });
+})();
+</script>
+</body>
+</html>
